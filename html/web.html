@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片展示 - 根据ID加载图片</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .header {
+            text-align: center;
+            margin: 20px 0 40px;
+            width: 100%;
+            max-width: 900px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .control-panel {
+            background-color: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #e9ecef;
+        }
+        
+        .url-display {
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: monospace;
+            word-break: break-all;
+            border: 1px dashed #ddd;
+            flex-grow: 1;
+            margin-right: 20px;
+        }
+        
+        .info-box {
+            background-color: #e8f4fc;
+            border-left: 5px solid #3498db;
+            padding: 15px;
+            border-radius: 0 10px 10px 0;
+            margin-bottom: 25px;
+        }
+        
+        .image-container {
+            width: 100%;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f9f9f9;
+            border-radius: 15px;
+            margin: 20px 0;
+            padding: 30px;
+            border: 2px dashed #e0e0e0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #displayed-image {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease, opacity 0.5s ease;
+        }
+        
+        #displayed-image:hover {
+            transform: scale(1.01);
+        }
+        
+        .image-meta {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+        
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .btn-secondary {
+            background-color: #95a5a6;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+            box-shadow: 0 5px 15px rgba(149, 165, 166, 0.3);
+        }
+        
+        .btn-success {
+            background-color: #2ecc71;
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.3);
+        }
+        
+        .btn-warning {
+            background-color: #f39c12;
+        }
+        
+        .btn-warning:hover {
+            background-color: #e67e22;
+            box-shadow: 0 5px 15px rgba(243, 156, 18, 0.3);
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+        }
+        
+        .loading-spinner {
+            display: none;
+            width: 60px;
+            height: 60px;
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+            margin: 30px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            background-color: #fadbd8;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+            align-items: center;
+        }
+        
+        .error-message i {
+            margin-right: 10px;
+            font-size: 1.5rem;
+        }
+        
+        .success-message {
+            color: #27ae60;
+            background-color: #d5f4e6;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+            align-items: center;
+        }
+        
+        .success-message i {
+            margin-right: 10px;
+            font-size: 1.5rem;
+        }
+        
+        .random-mode-panel {
+            background-color: #fff8e1;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid #f1c40f;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .random-mode-info {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+        }
+        
+        .random-mode-info i {
+            color: #f39c12;
+            font-size: 1.8rem;
+            margin-right: 15px;
+        }
+        
+        .random-timer {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #e67e22;
+            background-color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 1px solid #f1c40f;
+        }
+        
+        .instructions {
+            background-color: #fff8e1;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 40px;
+            width: 100%;
+            max-width: 900px;
+        }
+        
+        .instructions h3 {
+            color: #f39c12;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .instructions h3 i {
+            margin-right: 10px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+        
+        .example-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .example-link {
+            display: inline-block;
+            padding: 8px 15px;
+            background-color: #e0f2f1;
+            color: #00695c;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .example-link:hover {
+            background-color: #b2dfdb;
+            transform: translateY(-2px);
+        }
+        
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .control-panel {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .url-display {
+                margin-right: 0;
+                margin-bottom: 15px;
+            }
+            
+            .button-group {
+                width: 100%;
+            }
+            
+            .btn {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            .random-mode-panel {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- <div class="header">
+        <h1><i class="fas fa-image"></i> 图片展示中心</h1>
+        <p class="subtitle">根据URL中的ID参数动态加载并居中显示图片，图片路径格式为：imgs/图片ID</p>
+    </div> -->
+    
+    <div class="container">
+        <!-- <div class="info-box">
+            <p><i class="fas fa-info-circle"></i> 本页面会自动从URL获取图片ID，然后从<code>imgs/</code>目录加载对应的图片文件。</p>
+            <p style="margin-top: 8px;"><i class="fas fa-bolt"></i> <strong>新功能：</strong>自动随机刷新模式，可设置时间间隔自动更换图片。</p>
+        </div>
+        
+        <div class="control-panel">
+            <div class="url-display" id="url-display">
+            </div>
+            <div class="button-group">
+                <button class="btn" id="refresh-btn">
+                    <i class="fas fa-sync-alt"></i> 重新加载图片
+                </button>
+                <button class="btn btn-success" id="random-btn">
+                    <i class="fas fa-random"></i> 随机一张图片
+                </button>
+                <button class="btn btn-warning" id="auto-random-btn">
+                    <i class="fas fa-play"></i> 开启自动随机
+                </button>
+            </div>
+        </div> -->
+        
+        <div class="random-mode-panel" id="random-mode-panel" style="display: none;">
+            <div class="random-mode-info">
+                <i class="fas fa-history"></i>
+                <div>
+                    <strong>自动随机模式已开启</strong>
+                    <p style="margin-top: 5px; color: #7d6608;">图片将每隔 <span id="interval-display">5</span> 秒自动更换</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="random-timer">
+                    下次刷新: <span id="countdown">5</span>秒
+                </div>
+                <button class="btn btn-danger" id="stop-random-btn">
+                    <i class="fas fa-stop"></i> 停止自动
+                </button>
+            </div>
+        </div>
+        
+        <div class="loading-spinner" id="loading-spinner"></div>
+        
+        <div class="error-message" id="error-message">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span id="error-text">图片加载失败，请检查ID参数或图片文件是否存在。</span>
+        </div>
+        
+        <div class="success-message" id="success-message">
+            <i class="fas fa-check-circle"></i>
+            <span id="success-text">图片加载成功！</span>
+        </div>
+        
+        <div class="image-container">
+            <img id="displayed-image" alt="根据ID加载的图片">
+        </div>
+        
+        <div class="image-meta">
+            <div>
+                <strong>当前图片ID:</strong> <span id="current-id">未指定</span>
+            </div>
+            <div>
+                <strong>图片路径:</strong> <code id="image-path">imgs/</code>
+            </div>
+            <div>
+                <strong>状态:</strong> <span id="image-status">等待加载</span>
+            </div>
+            <div>
+                <strong>已显示次数:</strong> <span id="display-count">0</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- <div class="instructions">
+        <h3><i class="fas fa-graduation-cap"></i> 使用说明</h3>
+        <ul>
+            <li>在URL中添加参数 <code>?id=图片文件名</code> 来指定要显示的图片</li>
+            <li>图片文件必须放置在 <code>imgs/</code> 目录下</li>
+            <li>点击<strong>随机一张图片</strong>按钮随机显示图片</li>
+            <li>点击<strong>开启自动随机</strong>按钮启用自动随机刷新功能</li>
+            <li>自动随机模式下，图片将每隔5秒自动更换一次</li>
+            <li>如果图片加载失败，请检查ID是否正确以及图片文件是否存在</li>
+        </ul>
+        
+        <p style="margin-top: 15px;"><strong>示例图片:</strong></p>
+        <div class="example-links">
+            <a href="?id=sample1" class="example-link">?id=sample1</a>
+            <a href="?id=landscape" class="example-link">?id=landscape</a>
+            <a href="?id=portrait" class="example-link">?id=portrait</a>
+            <a href="?id=artwork" class="example-link">?id=artwork</a>
+            <a href="?id=photo" class="example-link">?id=photo</a>
+            <a href="?id=nature" class="example-link">?id=nature</a>
+            <a href="?id=city" class="example-link">?id=city</a>
+            <a href="?id=animal" class="example-link">?id=animal</a>
+            <a href="?id=food" class="example-link">?id=food</a>
+        </div>
+    </div> -->
+    
+    <div class="footer">
+        <p>图片展示系统 &copy; 2026 | 根据URL参数ID动态加载图片 | 自动随机刷新功能</p>
+    </div>
+
+    <script>
+        // DOM元素
+        const displayedImage = document.getElementById('displayed-image');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const errorMessage = document.getElementById('error-message');
+        const successMessage = document.getElementById('success-message');
+        const errorText = document.getElementById('error-text');
+        const successText = document.getElementById('success-text');
+        const urlDisplay = document.getElementById('url-display');
+        const currentIdSpan = document.getElementById('current-id');
+        const imagePathSpan = document.getElementById('image-path');
+        const imageStatusSpan = document.getElementById('image-status');
+        const displayCountSpan = document.getElementById('display-count');
+        // const refreshBtn = document.getElementById('refresh-btn');
+        const randomBtn = document.getElementById('random-btn');
+        const autoRandomBtn = document.getElementById('auto-random-btn');
+        const stopRandomBtn = document.getElementById('stop-random-btn');
+        const randomModePanel = document.getElementById('random-mode-panel');
+        const countdownSpan = document.getElementById('countdown');
+        const intervalDisplaySpan = document.getElementById('interval-display');
+        
+        // 全局变量
+        let autoRandomMode = false;
+        let autoRandomInterval = null;
+        let countdownInterval = null;
+        let displayCount = 0;
+        let countdownSeconds = 5; // 默认5秒间隔
+        
+        // 示例图片列表（可以修改为实际的图片列表）
+        const availableImages = [
+            '01.jpg', '02.jpg'
+        ];
+        
+        // 获取URL参数
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+        
+        // 获取当前URL并显示
+        function displayCurrentUrl() {
+            // const currentUrl = window.location.href;
+            // urlDisplay.textContent = currentUrl;
+        }
+        
+        // 从图片列表中随机选择一个图片ID
+        function getRandomImageId() {
+            const randomIndex = Math.floor(Math.random() * availableImages.length);
+            return availableImages[randomIndex];
+        }
+        
+        // 更新显示计数
+        function updateDisplayCount() {
+            displayCount++;
+            displayCountSpan.textContent = displayCount;
+        }
+        
+        // 加载并显示图片
+        function loadImage(imageId = null) {
+            let targetImageId = imageId;
+            
+            // 如果没有传入ID，则从URL获取
+            if (!targetImageId) {
+                targetImageId = getUrlParameter('id');
+            }
+            
+            // 显示当前URL
+            displayCurrentUrl();
+            
+            // 如果没有ID参数，显示默认状态
+            if (!targetImageId) {
+                currentIdSpan.textContent = '未指定';
+                imagePathSpan.textContent = 'imgs/';
+                imageStatusSpan.textContent = '等待ID参数';
+                displayedImage.style.display = 'none';
+                errorMessage.style.display = 'none';
+                successMessage.style.display = 'none';
+                return;
+            }
+            
+            // 设置元数据
+            currentIdSpan.textContent = targetImageId;
+            const imagePath = `imgs/${targetImageId}`;
+            imagePathSpan.textContent = imagePath;
+            imageStatusSpan.textContent = '加载中...';
+            imageStatusSpan.style.color = '#f39c12';
+            
+            // 显示加载动画，隐藏其他消息
+            loadingSpinner.style.display = 'block';
+            errorMessage.style.display = 'none';
+            successMessage.style.display = 'none';
+            
+            // 设置图片源
+            displayedImage.src = imagePath;
+            displayedImage.alt = `图片ID: ${targetImageId}`;
+            displayedImage.style.display = 'none';
+            
+            // 图片加载成功
+            displayedImage.onload = function() {
+                loadingSpinner.style.display = 'none';
+                displayedImage.style.display = 'block';
+                displayedImage.style.opacity = '0';
+                setTimeout(() => {
+                    displayedImage.style.opacity = '1';
+                }, 50);
+                
+                updateDisplayCount();
+                successText.textContent = `图片 "${targetImageId}" 加载成功！`;
+                successMessage.style.display = 'flex';
+                imageStatusSpan.textContent = '加载成功';
+                imageStatusSpan.style.color = '#27ae60';
+                
+                // 自动隐藏成功消息
+                setTimeout(() => {
+                    successMessage.style.display = 'none';
+                }, 2000);
+            };
+            
+            // 图片加载失败
+            displayedImage.onerror = function() {
+                loadingSpinner.style.display = 'none';
+                displayedImage.style.display = 'none';
+                errorText.textContent = `无法加载图片 "${targetImageId}"，请检查文件是否存在: ${imagePath}`;
+                errorMessage.style.display = 'flex';
+                imageStatusSpan.textContent = '加载失败';
+                imageStatusSpan.style.color = '#e74c3c';
+                
+                // 如果是自动随机模式，继续尝试下一张
+                if (autoRandomMode) {
+                    setTimeout(() => {
+                        loadRandomImage();
+                    }, 2000);
+                }
+            };
+        }
+        
+        // 加载随机图片
+        function loadRandomImage() {
+            const randomImageId = getRandomImageId();
+            // 更新URL但不刷新页面
+            // const url = new URL(window.location);
+            // url.searchParams.set('id', randomImageId);
+            // window.history.pushState({}, '', url);
+            
+            // 加载随机图片
+            loadImage(randomImageId);
+            
+            // 如果自动随机模式开启，重置倒计时
+            if (autoRandomMode) {
+                resetCountdown();
+            }
+        }
+        
+        // 开启自动随机模式
+        function startAutoRandomMode() {
+            autoRandomMode = true;
+            autoRandomBtn.innerHTML = '<i class="fas fa-pause"></i> 暂停自动';
+            autoRandomBtn.classList.remove('btn-warning');
+            autoRandomBtn.classList.add('btn-secondary');
+            randomModePanel.style.display = 'flex';
+            
+            // 清除现有定时器
+            if (autoRandomInterval) {
+                clearInterval(autoRandomInterval);
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            
+            // 设置自动随机定时器
+            autoRandomInterval = setInterval(() => {
+                loadRandomImage();
+            }, countdownSeconds * 1000);
+            
+            // 开始倒计时
+            startCountdown();
+        }
+        
+        // 停止自动随机模式
+        function stopAutoRandomMode() {
+            autoRandomMode = false;
+            autoRandomBtn.innerHTML = '<i class="fas fa-play"></i> 开启自动';
+            autoRandomBtn.classList.remove('btn-secondary');
+            autoRandomBtn.classList.add('btn-warning');
+            randomModePanel.style.display = 'none';
+            
+            // 清除定时器
+            if (autoRandomInterval) {
+                clearInterval(autoRandomInterval);
+                autoRandomInterval = null;
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+        }
+        
+        // 开始倒计时
+        function startCountdown() {
+            countdownSpan.textContent = countdownSeconds;
+            
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            
+            countdownInterval = setInterval(() => {
+                let currentSeconds = parseInt(countdownSpan.textContent);
+                if (currentSeconds > 1) {
+                    countdownSpan.textContent = currentSeconds - 1;
+                } else {
+                    // 倒计时结束，重置
+                    resetCountdown();
+                }
+            }, 1000);
+        }
+        
+        // 重置倒计时
+        function resetCountdown() {
+            countdownSpan.textContent = countdownSeconds;
+        }
+        
+        // 页面加载时执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查URL中是否有ID，如果没有则随机一个
+            let imageId = getUrlParameter('id');
+            if (!imageId) {
+                imageId = getRandomImageId();
+                // const url = new URL(window.location);
+                // url.searchParams.set('id', imageId);
+                // window.history.replaceState({}, '', url);
+            }
+            
+            loadImage();
+                loadRandomImage();
+            
+            // 刷新按钮点击事件
+            // refreshBtn.addEventListener('click', function() {
+            //     loadImage();
+            // });
+            
+            // 随机图片按钮点击事件
+            // randomBtn.addEventListener('click', function() {
+            //     loadRandomImage();
+            // });
+            
+            // // 开启自动随机按钮点击事件
+            // autoRandomBtn.addEventListener('click', function() {
+            //     if (autoRandomMode) {
+            //         stopAutoRandomMode();
+            //     } else {
+            //         startAutoRandomMode();
+            //     }
+            // });
+            
+            // // 停止自动随机按钮点击事件
+            // stopRandomBtn.addEventListener('click', function() {
+            //     stopAutoRandomMode();
+            // });
+            
+            // // 处理浏览器历史记录变化
+            // window.addEventListener('popstate', function() {
+            //     loadImage();
+            // });
+        });
+        
+        // 示例链接点击事件处理
+        document.querySelectorAll('.example-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                // 如果自动随机模式开启，先停止
+                if (autoRandomMode) {
+                    stopAutoRandomMode();
+                }
+                window.history.pushState({}, '', this.getAttribute('href'));
+                loadImage();
+            });
+        });
+        
+        // 显示默认示例图片（仅用于演示）
+        displayedImage.onerror = function() {
+            // 如果是示例图片加载失败，提供一个后备图片
+            const imageId = getUrlParameter('id');
+            if (imageId && availableImages.includes(imageId)) {
+                // 对于示例图片，我们使用占位图
+                displayedImage.onerror = null; // 防止循环
+                displayedImage.src = `https://placehold.co/800x600/3498db/ffffff?text=示例图片:${imageId}`;
+                displayedImage.onload = function() {
+                    loadingSpinner.style.display = 'none';
+                    displayedImage.style.display = 'block';
+                    displayedImage.style.opacity = '0';
+                    setTimeout(() => {
+                        displayedImage.style.opacity = '1';
+                    }, 50);
+                    
+                    updateDisplayCount();
+                    successText.textContent = `演示图片 "${imageId}" 已显示（实际应用中请将图片放入imgs文件夹）`;
+                    successMessage.style.display = 'flex';
+                    imageStatusSpan.textContent = '演示模式';
+                    imageStatusSpan.style.color = '#9b59b6';
+                };
+            } else {
+                // 普通图片加载失败处理
+                loadingSpinner.style.display = 'none';
+                displayedImage.style.display = 'none';
+                errorText.textContent = `无法加载图片 "${imageId}"，请检查文件是否存在: imgs/${imageId}`;
+                errorMessage.style.display = 'flex';
+                imageStatusSpan.textContent = '加载失败';
+                imageStatusSpan.style.color = '#e74c3c';
+                
+                // 如果是自动随机模式，继续尝试下一张
+                if (autoRandomMode) {
+                    setTimeout(() => {
+                        loadRandomImage();
+                    }, 2000);
+                }
+            }
+        };
+    </script>
+</body>
+</html>
